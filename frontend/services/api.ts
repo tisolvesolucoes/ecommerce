@@ -12,8 +12,7 @@ export const api = {
 
   // Criar novo produto
   createProduct: async (product: Omit<Product, "id">): Promise<Product> => {
-    // Adicionamos stock_quantity fixo pois o backend exige, mas o form não tem
-    const payload = { ...product, stock_quantity: 10 }; 
+    const payload = { ...product, quantidade: 10 }; 
     
     const res = await fetch(`${API_URL}/produtos`, {
       method: "POST",
