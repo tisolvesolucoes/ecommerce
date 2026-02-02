@@ -23,4 +23,26 @@ export const api = {
     if (!res.ok) throw new Error("Erro ao criar produto");
     return res.json();
   },
+
+  updateProduct: async (id: string, product: Partial<Product>): Promise<Product> => {
+    // Backend espera "quantidade", front não tem. Mantemos 10 ou o que vier.
+    const payload = { ...product, quantidade: 10 };
+    
+    const res = await fetch(`${API_URL}/produtos/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    
+    if (!res.ok) throw new Error("Erro ao atualizar produto");
+    return res.json();
+  },
+
+  deleteProduct: async (id: string): Promise<void> => {
+    const res = await fetch(`${API_URL}/produtos/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Erro ao deletar produto");
+  },
+
 };

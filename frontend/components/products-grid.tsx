@@ -6,9 +6,11 @@ import type { Product } from "@/types/product";
 
 interface ProductsGridProps {
   products: Product[];
+  onEdit: (product: Product) => void;   // Nova prop
+  onDelete: (id: string) => void;       // Nova prop
 }
 
-export function ProductsGrid({ products }: ProductsGridProps) {
+export function ProductsGrid({ products, onEdit, onDelete }: ProductsGridProps) {
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card py-16">
@@ -26,7 +28,12 @@ export function ProductsGrid({ products }: ProductsGridProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard 
+          key={product.id} 
+          product={product} 
+          onEdit={onEdit}      // Passando para o Card
+          onDelete={onDelete}  // Passando para o Card
+        />
       ))}
     </div>
   );

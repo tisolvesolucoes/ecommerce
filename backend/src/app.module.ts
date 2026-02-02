@@ -1,9 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProdutosModule } from './produtos/produtos.module';
 import { OrdensModule } from './ordem/ordens.module';
 import { Produto } from './produtos/produto.entity';
 import { Ordem } from './ordem/ordem.entity';
+import { LoggerMiddleware } from './logger.middleware';
 
 @Module({
   imports: [
@@ -17,4 +18,10 @@ import { Ordem } from './ordem/ordem.entity';
     OrdensModule,
   ],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(LoggerMiddleware)
+      .forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}

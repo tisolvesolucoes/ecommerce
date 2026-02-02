@@ -1,8 +1,6 @@
 "use client";
 
-import React from "react"
-
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,12 +26,14 @@ interface ProductModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (product: Omit<Product, "id">) => void;
+  initialData: Product | null;
 }
 
 export function ProductModal({
   open,
   onOpenChange,
   onSubmit,
+  initialData,
 }: ProductModalProps) {
   const [formData, setFormData] = useState({
     name: "",
@@ -44,6 +44,36 @@ export function ProductModal({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // CORREÇÃO: Usamos useEffect apenas quando 'open' muda para true.
+  // Isso evita loops infinitos se 'initialData' mudar de referência.
+  useEffect(() => {
+    if (open) {
+      if (initialData) {
+        // Modo Edição
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setFormData({
+          name: initialData.name,
+          price: String(initialData.price),
+          description: initialData.description,
+          category: initialData.category,
+          imageUrl: initialData.imageUrl || "",
+        });
+      } else {
+        // Modo Criação (Limpa tudo)
+        setFormData({
+          name: "",
+          price: "",
+          description: "",
+          category: "",
+          imageUrl: "",
+        });
+      }
+      setErrors({});
+    }
+  }, [open, initialData]); 
+  // Nota: Se o erro persistir, remova 'initialData' desta lista de dependências acima, 
+  // deixando apenas [open]. Mas com a lógica atual deve funcionar.
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
@@ -71,37 +101,17 @@ export function ProductModal({
       category: formData.category,
       imageUrl: formData.imageUrl.trim() || "/placeholder.svg?height=200&width=200",
     });
-
-    setFormData({
-      name: "",
-      price: "",
-      description: "",
-      category: "",
-      imageUrl: "",
-    });
-    setErrors({});
-    onOpenChange(false);
-  };
-
-  const handleClose = () => {
-    setFormData({
-      name: "",
-      price: "",
-      description: "",
-      category: "",
-      imageUrl: "",
-    });
-    setErrors({});
-    onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl">Novo Produto</DialogTitle>
+          <DialogTitle className="text-xl">
+            {initialData ? "Editar Produto" : "Novo Produto"}
+          </DialogTitle>
           <button
-            onClick={handleClose}
+            onClick={() => onOpenChange(false)}
             className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
           >
             <X className="h-4 w-4" />
@@ -209,12 +219,12 @@ export function ProductModal({
               type="button"
               variant="outline"
               className="flex-1 bg-transparent"
-              onClick={handleClose}
+              onClick={() => onOpenChange(false)}
             >
               Cancelar
             </Button>
             <Button type="submit" className="flex-1">
-              Adicionar Produto
+              {initialData ? "Salvar Alterações" : "Adicionar Produto"}
             </Button>
           </div>
         </form>

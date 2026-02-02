@@ -6,17 +6,20 @@ import { FiltersBar } from "@/components/filters-bar";
 import { ProductsGrid } from "@/components/products-grid";
 import { Pagination } from "@/components/pagination";
 import { ProductModal } from "@/components/product-modal";
-import { api } from "@/services/api"; // Importamos nossa API
+import { api } from "@/services/api"; 
 import type { Product, ProductFilters } from "@/types/product";
 
 const ITEMS_PER_PAGE = 8;
 
 export default function Home() {
-  // Começamos com array vazio em vez do mock
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // Estado para controlar qual produto está sendo editado (null = criando novo)
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
   const [filters, setFilters] = useState<ProductFilters>({
     search: "",
     minPrice: "",
@@ -24,13 +27,14 @@ export default function Home() {
     sortBy: "",
   });
 
-  // 1. Carregar dados do Backend ao abrir a tela
+  // 1. Carregar dados ao iniciar
   useEffect(() => {
     loadProducts();
   }, []);
 
   const loadProducts = async () => {
     try {
+      setLoading(true);
       const data = await api.getProducts();
       setProducts(data);
     } catch (error) {
@@ -40,6 +44,7 @@ export default function Home() {
     }
   };
 
+  // Lógica de Filtros (Mantida igual)
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
@@ -74,7 +79,6 @@ export default function Home() {
           break;
       }
     }
-
     return result;
   }, [products, filters]);
 
@@ -90,22 +94,55 @@ export default function Home() {
     setCurrentPage(1);
   };
 
-  // 2. Criar produto chamando o Backend
-  const handleAddProduct = async (productData: Omit<Product, "id">) => {
+  // --- NOVAS FUNÇÕES (AQUI ESTÁ A MÁGICA) ---
+
+  // Botão "Novo Produto" do Header
+  const handleNewClick = () => {
+    setEditingProduct(null); // Limpa a edição
+    setIsModalOpen(true);    // Abre modal vazio
+  };
+
+  // Botão "Lápis" do Card
+  const handleEditClick = (product: Product) => {
+    setEditingProduct(product); // Salva quem estamos editando
+    setIsModalOpen(true);       // Abre modal preenchido
+  };
+
+  // Botão "Lixeira" do Card
+  const handleDeleteClick = async (id: string) => {
+    if (!confirm("Tem certeza que deseja excluir este produto?")) return;
+    
     try {
-      const newProduct = await api.createProduct(productData);
-      // Adiciona na lista local para atualizar a tela sem precisar recarregar tudo
-      setProducts((prev) => [newProduct, ...prev]);
-      setCurrentPage(1);
-      setIsModalOpen(false); // Fecha o modal aqui após sucesso
+      await api.deleteProduct(id);
+      loadProducts(); // Recarrega a lista
     } catch (error) {
-      alert("Erro ao salvar produto. Verifique se o backend está rodando.");
+      alert("Erro ao deletar produto.");
+    }
+  };
+
+  // Função Unificada: Salvar (Serve para Criar e Editar)
+  const handleSaveProduct = async (productData: Omit<Product, "id">) => {
+    try {
+      if (editingProduct) {
+        // Se tem editingProduct, é ATUALIZAÇÃO (PUT)
+        await api.updateProduct(editingProduct.id, productData);
+      } else {
+        // Se não tem, é CRIAÇÃO (POST)
+        await api.createProduct(productData);
+      }
+      
+      loadProducts(); // Recarrega a lista do backend
+      setIsModalOpen(false);
+      setEditingProduct(null);
+    } catch (error) {
+      alert("Erro ao salvar produto. Verifique o backend.");
     }
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <Header onNewProduct={() => setIsModalOpen(true)} />
+      {/* Passamos handleNewClick em vez de abrir o modal direto */}
+      <Header onNewProduct={handleNewClick} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6">
@@ -126,11 +163,15 @@ export default function Home() {
         </div>
 
         <div className="mb-8">
-           {/* Adicionamos loading visual simples */}
           {loading ? (
              <div className="text-center py-10">Carregando produtos...</div>
           ) : (
-             <ProductsGrid products={paginatedProducts} />
+             /* Passamos as funções de editar e deletar para o Grid */
+             <ProductsGrid 
+                products={paginatedProducts} 
+                onEdit={handleEditClick}
+                onDelete={handleDeleteClick}
+             />
           )}
         </div>
 
@@ -143,10 +184,12 @@ export default function Home() {
         </div>
       </main>
 
+      {/* Passamos os dados iniciais (para edição) para o Modal */}
       <ProductModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        onSubmit={handleAddProduct}
+        onSubmit={handleSaveProduct}
+        initialData={editingProduct} 
       />
     </div>
   );

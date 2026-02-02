@@ -1,17 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { Tag } from "lucide-react";
+import { Tag, Pencil, Trash2 } from "lucide-react"; 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button"; 
 import type { Product } from "@/types/product";
 
 interface ProductCardProps {
   product: Product;
+  onEdit: (product: Product) => void;  
+  onDelete: (id: string) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
-  const formatPrice = (price: number) => {
+export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
+    const formatPrice = (price: number) => {
     return new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency: "BRL",
@@ -47,6 +50,16 @@ export function ProductCard({ product }: ProductCardProps) {
             {formatPrice(product.price)}
           </span>
         </div>
+
+        <div className="flex gap-2">
+            <Button variant="outline" size="icon" onClick={() => onEdit(product)}>
+                <Pencil className="h-4 w-4" />
+            </Button>
+            <Button variant="destructive" size="icon" onClick={() => onDelete(product.id)}>
+                <Trash2 className="h-4 w-4" />
+            </Button>
+        </div>
+
       </CardContent>
     </Card>
   );
